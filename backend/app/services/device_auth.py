@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..iot_models import IotDevice, IotStation
 from ..organization_models import Organization
+from ..database import begin_serialized_write
 
 
 def credential_hash(secret: str) -> str:
@@ -28,7 +29,7 @@ def require_iot_schema(db: Session = Depends(get_db)):
 
 def begin_device_write(db):
     try:
-        db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+        begin_serialized_write(db)
     except OperationalError:
         raise HTTPException(503, 'SQLite ocupado; reintenta la misma operación.') from None
 
@@ -64,3 +65,4 @@ def active_measurements(query):
                       (IotStation.id == IotDevice.station_id) &
                       (IotStation.organization_id == IotDevice.organization_id)).where(
                           IotDevice.is_active.is_(True), IotStation.is_active.is_(True))
+

@@ -11,7 +11,7 @@ class CommercialApplication(Base):
         CheckConstraint("status IN ('pending','under_review','approved','rejected')", name='ck_application_status'),
         CheckConstraint("requested_period IN ('monthly','annual')", name='ck_application_period'),
         Index('uq_application_open_payload', 'payload_hash', unique=True,
-              sqlite_where=text("status IN ('pending','under_review')")),
+              sqlite_where=text("status IN ('pending','under_review')"), postgresql_where=text("status IN ('pending','under_review')")),
         Index('ix_application_status_created', 'status', 'created_at'),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -57,7 +57,7 @@ class CommercialApplicationDecision(Base):
         UniqueConstraint('application_id', 'idempotency_hash', name='uq_application_decision_key'),
         UniqueConstraint('application_id', 'action', name='uq_application_decision_action'),
         Index('uq_application_terminal_decision', 'application_id', unique=True,
-              sqlite_where=text("action IN ('approve','reject')")),
+              sqlite_where=text("action IN ('approve','reject')"), postgresql_where=text("action IN ('approve','reject')")),
         Index('uq_application_approved_company', 'application_id', 'organization_id', unique=True),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -81,7 +81,7 @@ class CommercialApplicationInvitation(Base):
         ForeignKeyConstraint(['organization_id', 'invitation_id'],
             ['organization_invitations.organization_id', 'organization_invitations.id']),
         UniqueConstraint('application_id', 'issued_key_hash', name='uq_initial_invitation_key'),
-        Index('uq_initial_invitation_current', 'application_id', unique=True, sqlite_where=text('is_current = 1')),
+        Index('uq_initial_invitation_current', 'application_id', unique=True, sqlite_where=text('is_current = 1'), postgresql_where=text('is_current IS TRUE')),
         Index('uq_initial_invitation_trace', 'application_id', 'organization_id', 'invitation_id', unique=True),
     )
     invitation_id: Mapped[int] = mapped_column(primary_key=True)

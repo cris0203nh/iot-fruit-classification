@@ -9,6 +9,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from .database import begin_serialized_write
 from .database import SessionLocal
 from .models import User
 from .platform_models import PlatformOwner
@@ -38,7 +39,7 @@ def ready_for_initialization(db):
 
 def assign_first_owner(db, user_id: int):
     # Serializa inicializaciones simultáneas y nunca reemplaza al propietario.
-    db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+    begin_serialized_write(db)
     if db.get(PlatformOwner, 1) is not None:
         raise ValueError('El propietario ya fue inicializado; no se reemplazará.')
     user = db.get(User, user_id)
@@ -80,7 +81,7 @@ def main(argv=None):
                 if not 12 <= len(password) <= 128 or password != confirmation:
                     raise ValueError('Contraseña inválida o confirmación diferente.')
                 hashed = hash_password(password)
-                db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+                begin_serialized_write(db)
                 if db.get(PlatformOwner, 1) is not None:
                     raise ValueError('El propietario ya fue inicializado.')
                 if db.scalar(select(User.id).where(User.username == username)) is not None:
@@ -108,3 +109,4 @@ def main(argv=None):
 
 if __name__ == '__main__':
     raise SystemExit(main())
+

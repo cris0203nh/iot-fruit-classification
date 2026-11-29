@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from ..database import begin_serialized_write
 from ..database import get_db
 from ..dependencies import BUSINESS_ROLES, require_superadmin
 from ..models import Evaluation, Role, User
@@ -97,7 +98,7 @@ def list_organizations(db: Session = Depends(get_db)):
 @router.post('/organizations', status_code=201)
 def create_organization(body: OrganizationCreate, db: Session = Depends(get_db)):
     # Serializa la comprobación de nombres y el alta sin cambiar el esquema histórico.
-    db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+    begin_serialized_write(db)
     if db.scalar(select(Organization.id).where(func.lower(Organization.name) == func.lower(body.name))) is not None:
         raise HTTPException(409, 'Ya existe una empresa con ese nombre.')
     organization = Organization(name=body.name)
@@ -135,7 +136,7 @@ def list_administrators(organization_id: int, db: Session = Depends(get_db)):
 @router.put('/organizations/{organization_id}/administrators/{user_id}')
 def designate_administrator(organization_id: int, user_id: int, db: Session = Depends(get_db)):
     # Una única transacción evita altas duplicadas y carreras con suspensiones.
-    db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+    begin_serialized_write(db)
     organization = organization_or_404(db, organization_id)
     user = db.get(User, user_id)
     if user is None:
@@ -155,7 +156,7 @@ def designate_administrator(organization_id: int, user_id: int, db: Session = De
 @router.post('/organizations/{organization_id}/administrators', status_code=201)
 def create_administrator(organization_id: int, body: AdministratorCreate, db: Session = Depends(get_db)):
     hashed = hash_password(body.password)
-    db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+    begin_serialized_write(db)
     organization = organization_or_404(db, organization_id)
     if not organization.is_active:
         raise HTTPException(409, 'Activa la empresa antes de registrar su administrador.')
@@ -181,3 +182,4 @@ def remove_administrator(organization_id: int, user_id: int, db: Session = Depen
     if not result.rowcount:
         raise HTTPException(404, 'Asignación administrativa no encontrada.')
     db.commit()
+

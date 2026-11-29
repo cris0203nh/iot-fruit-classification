@@ -175,6 +175,7 @@ class InitialAdminTests(unittest.TestCase):
         self.assertFalse(result.json()['is_superadmin'])
 
     def test_google_requires_matching_email_and_real_signature_nonce_without_email_merging(self):
+        self.client.base_url = "https://testserver"
         self.configure_google();token=self.emit().json()['token']
         with self.Session() as db:
             db.get(User,self.users['adminB']).username=self.body['contactEmail'];db.commit()
@@ -204,6 +205,7 @@ class InitialAdminTests(unittest.TestCase):
         self.assertEqual(self.register(invitation['token']).status_code,403)
 
     def test_linked_google_identity_accepts_explicitly_without_creating_another_account(self):
+        self.client.base_url = "https://testserver"
         self.configure_google();token=self.emit().json()['token']
         with self.Session() as db:
             db.add(GoogleIdentity(subject='subject-a',user_id=self.users['adminA'],email=self.body['contactEmail']));db.commit()

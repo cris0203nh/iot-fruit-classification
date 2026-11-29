@@ -1,0 +1,15 @@
+.env
+.env.*
+.vercel
+.venv
+__pycache__
+*.pyc
+*.db
+*.sqlite
+*.sqlite3
+*.pt
+*.pth
+*.key
+*.pem
+backups/
+data/

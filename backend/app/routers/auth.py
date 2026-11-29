@@ -11,7 +11,7 @@ from ..organization_models import Organization, OrganizationMembership
 from ..services.browser_sessions import (COOKIE, IDLE, cookie_session, digest,
     issue_browser_session, now, output, set_cookie, aware, local_http)
 from ..identity_models import BrowserSession, GoogleChallenge
-from sqlalchemy import update, func, delete
+from sqlalchemy import update, func, delete, case
 from ..security import (
     create_access_token,
     verify_password,
@@ -69,7 +69,10 @@ def refresh_session(request: Request, response: Response, db: Session = Depends(
     expiry = min(now() + IDLE, aware(row.absolute_expires_at))
     changed = db.execute(update(BrowserSession).where(BrowserSession.token_hash == row.token_hash,
         BrowserSession.revoked_at.is_(None), BrowserSession.expires_at > now(),
-        BrowserSession.absolute_expires_at > now()).values(expires_at=func.max(BrowserSession.expires_at, expiry))
+        BrowserSession.absolute_expires_at > now()).values(expires_at=case(
+        (BrowserSession.expires_at > expiry, BrowserSession.expires_at),
+        else_=expiry
+    ))
         .execution_options(synchronize_session=False))
     if changed.rowcount != 1:
         raise HTTPException(401, 'Sesion vencida o revocada.')

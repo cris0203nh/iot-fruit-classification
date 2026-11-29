@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from ..commercial_models import CommercialOrder, CommercialPlan, CommercialSubscription, CommercialTransaction, CommercialOnboardingOrder
 from ..services import commercial_onboarding as onboarding
 from ..services import commercial_notifications as notifications
+from ..database import begin_serialized_write
 from ..database import get_db
 from ..dependencies import require_admin
 from ..models import User
@@ -44,7 +45,7 @@ def require_demo():
 
 def begin(db):
     try:
-        db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+        begin_serialized_write(db)
     except OperationalError as exc:
         db.rollback()
         raise HTTPException(503, 'Operación ocupada. Reintenta con la misma referencia.',
@@ -374,3 +375,4 @@ def commercial_overview(db: Session = Depends(get_db)):
             'orders': [order_output(o) for o in orders],
             'transactions': [transaction_output(t) for t in transactions], 'notice': NOTICE,
             'onboardings': onboarding.owner_outputs(db)}
+

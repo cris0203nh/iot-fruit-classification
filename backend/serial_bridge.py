@@ -1,5 +1,6 @@
 import json
 import threading
+import queue
 import os
 import re
 from urllib.parse import urlsplit
@@ -48,6 +49,33 @@ def send_command(ser):
             break
 
 
+
+def upload_measurements(client, pending, stop):
+    while not stop.is_set():
+        try:
+            payload = pending.get(timeout=0.2)
+        except queue.Empty:
+            continue
+
+        try:
+            response = client.post(API_URL, json=payload)
+            response.raise_for_status()
+            result = response.json()
+
+            print(
+                f"[API OK] Peso: {payload['weight_g']} g | "
+                f"Estable: {payload['stable']} | "
+                f"Duplicado: {result.get('duplicate')}",
+                flush=True
+            )
+
+        except httpx.HTTPStatusError as exc:
+            print(f"[API ERROR] HTTP {exc.response.status_code}")
+
+        except httpx.RequestError as exc:
+            print(f"[API ERROR] {exc}")
+
+
 def main():
     global running
 
@@ -69,6 +97,16 @@ def main():
         print("Esperando reinicio y telemetría del ESP32...")
 
         with httpx.Client(timeout=30.0, follow_redirects=False, headers={'Authorization': 'Bearer ' + credential}) as client:
+            pending = queue.Queue(maxsize=1)
+            stop = threading.Event()
+
+            uploader = threading.Thread(
+                target=upload_measurements,
+                args=(client, pending, stop),
+                daemon=True
+            )
+            uploader.start()
+
             input_thread = threading.Thread(
                 target=send_command,
                 args=(ser,),
@@ -95,7 +133,7 @@ def main():
                         print("[JSON] Mensaje inválido")
                         continue
 
-                    if data.get("type") == "event":
+                    if data.get("type") in ("event", "calibration"):
                         print(f"[ESP32] {data}")
                         continue
 
@@ -120,31 +158,21 @@ def main():
                     )
 
                     try:
-                        response = client.post(API_URL, json=payload)
-                        response.raise_for_status()
-
-                        result = response.json()
-
-                        print(
-                            f"[API OK] Peso: {payload['weight_g']} g | "
-                            f"Estable: {payload['stable']} | "
-                            f"Duplicado: {result.get('duplicate')}"
-                        )
-
-                    except httpx.HTTPStatusError as exc:
-                        print(
-                            f"[API ERROR] HTTP {exc.response.status_code}: "
-                            f"{exc.response.text}"
-                        )
-
-                    except httpx.RequestError as exc:
-                        print(f"[API ERROR] No se pudo contactar FastAPI: {exc}")
+                        pending.put_nowait(payload)
+                    except queue.Full:
+                        try:
+                            pending.get_nowait()
+                        except queue.Empty:
+                            pass
+                        pending.put_nowait(payload)
 
             except KeyboardInterrupt:
                 print("\nCerrando puente serial...")
 
             finally:
                 running = False
+                stop.set()
+                uploader.join(timeout=31)
 
     print("Puente serial cerrado.")
 

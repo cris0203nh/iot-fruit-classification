@@ -23,6 +23,11 @@ from ..evaluation_schemas import ImageOut
 from ..models import User, Evaluation, Image
 from ..services.capture_control import capture_guard
 from ..services.evidence_storage import capture_folder, evidence_path
+from ..services.cloud_storage import (
+    cloud_storage_enabled,
+    upload_evidence,
+)
+
 
 router = APIRouter(prefix="/api", tags=["imagenes"])
 
@@ -136,6 +141,16 @@ async def upload_image(
 
         # Publicar el archivo mediante renombrado atómico.
         os.replace(temp_path, final_path)
+
+        if cloud_storage_enabled():
+            object_path = final_path.relative_to(DATA_DIR).as_posix()
+
+            upload_evidence(
+                object_path,
+                content,
+                file.content_type
+            )
+
 
         img = Image(
             evaluation_id=ev.id,

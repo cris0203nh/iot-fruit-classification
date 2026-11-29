@@ -34,6 +34,7 @@ class IdentityInvitationTests(unittest.TestCase):
 
     def setUp(self):
         fixture.OrganizationIsolationTests.setUp(self)
+        self.client.base_url = "https://testserver"
         configured = patch.dict(os.environ, {'AGROSCAN_GOOGLE_CLIENT_ID': CLIENT})
         configured.start(); self.addCleanup(configured.stop)
         jwk = {**json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(self.private.public_key())), 'kid':'google-test', 'alg':'RS256', 'use':'sig'}

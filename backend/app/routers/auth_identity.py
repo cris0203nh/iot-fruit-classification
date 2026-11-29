@@ -124,7 +124,7 @@ def google_challenge(request: Request, response: Response, intent: str | None = 
     db.add(GoogleChallenge(cookie_hash=digest(cookie), nonce_hash=digest(nonce), expires_at=now()+timedelta(minutes=5)))
     db.commit()
     response.set_cookie(COOKIE, cookie, httponly=True, secure=True,
-                        samesite='none', max_age=300, path=COOKIE_PATH)
+                        samesite='strict', max_age=300, path=COOKIE_PATH)
     response.headers['Cache-Control'] = 'no-store'
     return {'nonce': nonce}
 

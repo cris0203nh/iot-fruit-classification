@@ -91,7 +91,7 @@ class CommercialOnboardingOrder(OrganizationScoped, Base):
     __table_args__ = (
         ForeignKeyConstraint(['application_id', 'organization_id', 'invitation_id'],
             ['commercial_application_invitations.application_id', 'commercial_application_invitations.organization_id', 'commercial_application_invitations.invitation_id']),
-        Index('uq_onboarding_completed', 'application_id', unique=True, sqlite_where=text('subscription_id IS NOT NULL')),
+        Index('uq_onboarding_completed', 'application_id', unique=True, sqlite_where=text('subscription_id IS NOT NULL'), postgresql_where=text('subscription_id IS NOT NULL')),
     )
     order_id: Mapped[str] = mapped_column(String(36), primary_key=True)
     application_id: Mapped[str] = mapped_column(String(36))

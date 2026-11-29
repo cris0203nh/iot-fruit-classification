@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://manufactured-onto-reached-resumes.trycloudflare.com/api/:path*"
+      "destination": "https://agroscan-api-2026.vercel.app/api/:path*"
     },
     {
       "source": "/(.*)",

@@ -1,4 +1,4 @@
-﻿import json
+import json
 import threading
 import os
 import re
@@ -8,9 +8,9 @@ from datetime import datetime, timezone
 import serial
 import httpx
 
-PORT = "COM3"
+PORT = os.getenv("AGROSCAN_SERIAL_PORT", "COM3")
 BAUDRATE = 115200
-API_URL = "http://127.0.0.1:8000/api/iot/measurements"
+API_URL = os.getenv("AGROSCAN_API_URL", "https://agroscan-api-2026.vercel.app/api/iot/measurements")
 
 write_lock = threading.Lock()
 running = True
@@ -68,7 +68,7 @@ def main():
         print(f"Velocidad: {BAUDRATE}")
         print("Esperando reinicio y telemetría del ESP32...")
 
-        with httpx.Client(timeout=5.0, follow_redirects=False, headers={'Authorization': 'Bearer ' + credential}) as client:
+        with httpx.Client(timeout=30.0, follow_redirects=False, headers={'Authorization': 'Bearer ' + credential}) as client:
             input_thread = threading.Thread(
                 target=send_command,
                 args=(ser,),

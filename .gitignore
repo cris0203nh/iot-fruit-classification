@@ -1,4 +1,4 @@
-﻿# Byte-compiled / optimized / DLL files
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
 *$py.class
@@ -256,4 +256,3 @@ docs/agroscan-i05/runs/
 # Copias locales de modelos
 /vision/models/yoloe-26n-seg.onnx
 /backend/cloud_models/quality/
-

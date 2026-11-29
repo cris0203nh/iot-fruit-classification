@@ -1,0 +1,5 @@
+
+# Preservar exactamente los archivos de modelos
+backend/cloud_models/ag055_v2/**/*.json -text
+backend/cloud_models/vision/*.onnx binary
+

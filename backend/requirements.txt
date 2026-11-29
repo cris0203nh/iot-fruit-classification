@@ -31,3 +31,4 @@ argon2-cffi-bindings==26.1.0
 cffi==2.1.1
 pycparser==3.12
 httpx==0.28.1
+psycopg[binary]==3.3.9

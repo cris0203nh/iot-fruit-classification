@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
+from ..database import begin_serialized_write
 from ..database import get_db
 from ..dependencies import get_authenticated_identity
 from ..identity_models import GoogleChallenge, GoogleIdentity
@@ -80,7 +81,7 @@ def payload(db, user, request, response, organization_id=None):
 
 
 def begin(db):
-    db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+    begin_serialized_write(db)
 
 
 def google_proof(db, request, credential):
@@ -232,3 +233,4 @@ def google_accept_invitation(body: GoogleInvitation, request: Request, response:
     response.delete_cookie(COOKIE, path=COOKIE_PATH)
     response.headers['Cache-Control'] = 'no-store'
     return payload(db, user, request, response, organization_id)
+

@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError, IntegrityError
 from sqlalchemy.orm import Session
 
+from ..database import begin_serialized_write
 from ..database import DATA_DIR, get_db
 from ..decision_models import ReviewDecisionEvidence
 from ..dependencies import require_authenticated, require_reviewer
@@ -197,8 +198,7 @@ def record_review_decision(evaluation_id: str, payload: DecisionCreate,
     # The lock must precede the revision read, serializing competing decisions
     # in SQLite. Authentication may already have performed SELECT queries.
     try:
-        if db.get_bind().dialect.name == 'sqlite':
-            db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+        begin_serialized_write(db)
     except OperationalError as exc:
         db.rollback()
         raise HTTPException(409, 'Revisión ocupada; actualice la bitácora') from exc

@@ -38,7 +38,44 @@ def confined_path(root: Path, relative: PurePosixPath) -> Path:
 
 def evidence_path(image, root: Path, *, missing_status=409) -> Path:
     try:
-        target = confined_path(root, evidence_relative(image))
+        relative = evidence_relative(image)
+        target = confined_path(root, relative)
+
+        from .cloud_storage import cloud_storage_enabled, download_evidence
+
+        if cloud_storage_enabled() and not target.is_file():
+            try:
+                content = download_evidence(relative.as_posix())
+            except Exception:
+                raise HTTPException(
+                    missing_status,
+                    "Evidencia no disponible en almacenamiento."
+                ) from None
+
+            if len(content) != image.size_bytes:
+                raise HTTPException(
+                    409,
+                    "La evidencia no coincide con el tamano registrado."
+                )
+
+            import tempfile
+            import os
+
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target = confined_path(root, relative)
+
+            with tempfile.NamedTemporaryFile(
+                dir=target.parent,
+                delete=False
+            ) as temporary:
+                temporary.write(content)
+                temporary_path = Path(temporary.name)
+
+            try:
+                os.replace(temporary_path, target)
+            finally:
+                temporary_path.unlink(missing_ok=True)
+
         if not target.is_file():
             raise HTTPException(missing_status, 'Evidencia no disponible: el archivo falta.')
         if target.stat().st_size != image.size_bytes:

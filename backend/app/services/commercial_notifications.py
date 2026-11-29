@@ -21,6 +21,7 @@ from ..models import User, Role
 from ..organization_models import Organization, OrganizationMembership
 from . import application_notification as transport
 from .google_identity import normalized_email
+from ..database import begin_serialized_write
 
 EVENTS = {
     'application_received': 'Nueva solicitud comercial pendiente',
@@ -264,7 +265,7 @@ def process_pending(db, limit=50):
 
 
 def enqueue_expirations(db, limit=100):
-    db.connection().exec_driver_sql('BEGIN IMMEDIATE')
+    begin_serialized_write(db)
     days = setting('AGROSCAN_NOTIFICATION_EXPIRY_DAYS', 7, 1, 90)
     lookback = setting('AGROSCAN_NOTIFICATION_EXPIRED_LOOKBACK_DAYS', 30, 1, 365)
     current = now()
@@ -280,3 +281,4 @@ def enqueue_expirations(db, limit=100):
             break
     db.commit()
     return queued
+

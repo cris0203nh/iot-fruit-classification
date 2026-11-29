@@ -32,3 +32,4 @@ cffi==2.1.1
 pycparser==3.12
 httpx==0.28.1
 psycopg[binary]==3.3.9
+supabase==2.34.1

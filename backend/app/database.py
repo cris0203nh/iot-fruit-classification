@@ -63,3 +63,22 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+
+def begin_serialized_write(db):
+    connection = db.connection()
+    dialect = connection.dialect.name
+
+    if dialect == "sqlite":
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+
+    elif dialect == "postgresql":
+        connection.exec_driver_sql(
+            "SELECT pg_advisory_xact_lock(784512026)"
+        )
+
+    else:
+        raise RuntimeError(
+            f"Motor de base de datos no soportado: {dialect}"
+        )

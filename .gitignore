@@ -252,3 +252,8 @@ docs/agroscan-i05/runs/
 *.clixml
 .vercel
 .env*
+
+# Copias locales de modelos
+/vision/models/yoloe-26n-seg.onnx
+/backend/cloud_models/quality/
+

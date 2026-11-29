@@ -238,6 +238,16 @@ def get_vision_model():
     if _VISION_MODEL is None:
         with _VISION_INIT_LOCK:
             if _VISION_MODEL is None:
+                import os
+
+                onnx_path = os.getenv("AGROSCAN_ONNX_MODEL_PATH")
+
+                if onnx_path:
+                    from app.services.onnx_vision import AgroScanONNX
+
+                    _VISION_MODEL = AgroScanONNX(onnx_path)
+                    return _VISION_MODEL
+
                 from ultralytics import YOLOE
 
                 if not VISION_WEIGHTS.is_file():

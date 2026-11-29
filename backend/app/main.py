@@ -112,7 +112,14 @@ for router in (users.router, lots.router, evaluations.router, images.router,
     operational.include_router(router)
 app.include_router(operational)
 app.include_router(iot.router)
-app.include_router(backup.router, dependencies=[Depends(block_global_operations)])
+from .database import IS_SQLITE
+
+if IS_SQLITE:
+    app.include_router(
+        backup.router,
+        dependencies=[Depends(block_global_operations)]
+    )
+
 
 
 @app.get("/api/health")

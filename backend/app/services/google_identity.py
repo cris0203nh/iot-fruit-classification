@@ -48,5 +48,6 @@ def verify_google_token(credential):
         return claims
     except jwt.PyJWKClientConnectionError:
         raise HTTPException(503, 'No se pudo verificar Google. Reintenta más tarde.') from None
-    except (jwt.InvalidTokenError, jwt.PyJWKClientError, ValueError, TypeError, KeyError):
+    except (jwt.InvalidTokenError, jwt.PyJWKClientError, ValueError, TypeError, KeyError) as exc:
+        print(f'Google token validation failed: {type(exc).__name__}')
         raise HTTPException(401, 'Credencial de Google inválida.') from None
